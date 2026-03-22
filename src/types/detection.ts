@@ -19,6 +19,11 @@ export interface DetectionResult {
   timestamp: Date;
   blocked: boolean;
   warningMessage?: string;
+  attackType?: string;
+  safeAlternative?: string;
+  detectedLanguage?: string;
+  translated?: boolean;
+  confidence?: string;
 }
 
 export interface TriggeredRule {

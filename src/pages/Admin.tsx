@@ -66,7 +66,7 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 };
 
 export default function Admin() {
-  const [authed, setAuthed] = useState(() => sessionStorage.getItem(SESSION_KEY) === "1");
+  const [authed, setAuthed] = useState(false);
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [pwError, setPwError] = useState(false);
@@ -136,6 +136,13 @@ export default function Admin() {
 }
 
 function AdminDashboard() {
+  const [results, setResults] = useState<DetectionResult[]>([...adminStore.results]);
+  const [stats, setStats] = useState(adminStore.getStats());
+  const [rules, setRules] = useState(DEFAULT_RULES);
+  const [activeTab, setActiveTab] = useState<"overview" | "logs" | "rules" | "system">("overview");
+  const [search, setSearch] = useState("");
+  const [filterLevel, setFilter] = useState("all");
+  const [uptime] = useState(() => new Date());
 
   const refresh = useCallback(() => {
     setResults([...adminStore.results]);
@@ -481,25 +488,7 @@ function AdminDashboard() {
                 ))}
               </div>
 
-              <div className="md:col-span-2 cyber-card rounded-xl border border-border bg-card/70 backdrop-blur-sm p-5">
-                <h3 className="font-mono text-xs uppercase tracking-wider text-muted-foreground/60 mb-4 flex items-center gap-2">
-                  <Clock className="w-3.5 h-3.5 text-primary" /> Activity Log
-                </h3>
-                <div className="space-y-1.5 max-h-48 overflow-y-auto">
-                  {results.slice(0, 20).map((r) => (
-                    <div key={r.id} className="flex items-center gap-3 font-mono text-[10px]">
-                      <span className="text-muted-foreground/40 shrink-0">{new Date(r.timestamp).toLocaleTimeString()}</span>
-                      <span className={`shrink-0 w-16 ${r.riskLevel === "safe" ? "text-safe" : r.riskLevel === "suspicious" ? "text-suspicious" : "text-malicious"}`}>
-                        [{r.riskLevel.toUpperCase()}]
-                      </span>
-                      <span className="text-muted-foreground/60 truncate">{r.originalPrompt}</span>
-                    </div>
-                  ))}
-                  {results.length === 0 && (
-                    <p className="text-muted-foreground/40 text-center py-4">No activity yet</p>
-                  )}
-                </div>
-              </div>
+
             </div>
           )}
         </div>

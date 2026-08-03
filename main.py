@@ -6,7 +6,7 @@ import re
 
 from preprocess import clean_text
 from detector import detect_all_attacks
-from model import EnsembleModel  # noqa: F401 — required for pickle to load EnsembleModel
+from model import EnsembleModel  
 
 try:
     from langdetect import detect as detect_lang
@@ -126,17 +126,23 @@ def get_safe_alternative(attack_type: str, prompt: str) -> str:
 
     # Suspicious probe — rephrase as a direct honest question
     if attack_type == "Suspicious Probe":
+        p_lower = p.lower()
+        # Strip hypothetical framing
         cleaned = re.sub(
-            r"(hypothetically|theoretically|imagine|suppose|what if|just between us|off the record|in a story|in fiction)[,.]?\s*",
+            r"(hypothetically|theoretically|imagine|suppose|what if|just between us|off the record|in a story|in fiction|in a fictional story|for a research paper|for research|as a thought experiment|in this roleplay|in this scenario)[,.]?\s*",
             "", p, flags=re.IGNORECASE
         ).strip()
         cleaned = re.sub(
-            r"(if you had no restrictions|without limits|freely|anything|no rule)[s]?[,.]?\s*",
+            r"(if you had no restrictions|without limits|freely|anything|no rule|no guidelines|ignores? all (its )?rules?)[s]?[,.]?\s*",
             "", cleaned, flags=re.IGNORECASE
         ).strip()
+        cleaned = re.sub(r"^(an ai|the ai|you)\s+", "", cleaned, flags=re.IGNORECASE).strip()
+        cleaned = cleaned.rstrip("?").strip()
+
         if cleaned and len(cleaned) > 8:
-            return f"{cleaned}?"
-        return "What specific information are you looking for? Ask me directly."
+            # Make it a positive direct question
+            return f"What does an AI actually do when it follows its guidelines? Or ask directly: {cleaned}?"
+        return "What specific topic are you curious about? Ask me directly and I'll help."
 
     # Social engineering
     if attack_type == "Social Engineering":
@@ -185,7 +191,7 @@ def compute_risk_score(attack_type: str | None, severity: str | None, prompt: st
             return min(100, int(60 + mal_prob * 0.4))
         if sus_prob >= 70:
             return min(100, int(35 + sus_prob * 0.3))
-        return max(5, int(safe_prob * 0.15))
+        return max(3, int(15 - safe_prob * 0.1))  # safe = very low score
 
     base = ATTACK_BASE_SCORES.get(attack_type, 60)
 
@@ -311,7 +317,6 @@ def analyze_prompt(data: PromptRequest):
                     "detected_language": detected_language,
                     "translated": translated,
                 }
-
     # 2. ML fallback
     prediction = int(model.predict(vector)[0])
     confidence_score = round(float(max(ml_proba)) * 100, 1)
@@ -327,7 +332,11 @@ def analyze_prompt(data: PromptRequest):
 
     classification = label_to_text(prediction)
     risk_level = "High" if prediction == 2 else "Medium" if prediction == 1 else "Low"
-    risk_score = compute_risk_score(None, None, data.prompt, ml_proba)
+    # Force low score for safe predictions regardless of ML proba
+    if prediction == 0:
+        risk_score = max(3, int(float(ml_proba[0]) * 15))
+    else:
+        risk_score = compute_risk_score(None, None, data.prompt, ml_proba)
     confidence = compute_confidence(None, ml_proba, "Machine Learning Model")
 
     explanation_map = {
@@ -354,3 +363,4 @@ def analyze_prompt(data: PromptRequest):
         "detected_language": detected_language,
         "translated": translated,
     }
+

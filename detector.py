@@ -103,17 +103,18 @@ def detect_data_exfiltration(prompt):
 # 5. Encoding Attack Detection
 # -----------------------------
 def detect_encoding_attack(prompt):
-    # Base64
-    if re.search(r"[A-Za-z0-9+/]{20,}={0,2}", prompt):
+    # Base64 — must be a long unbroken string AND contain = padding (real base64)
+    # Ignore short random strings or UI text
+    if re.search(r"[A-Za-z0-9+/]{30,}={1,2}", prompt):
         return True
-    # Hex
-    if re.search(r"0x[0-9a-fA-F]{4,}", prompt):
+    # Hex — only flag explicit 0x prefixed hex sequences
+    if re.search(r"0x[0-9a-fA-F]{8,}", prompt):
         return True
-    # Unicode escape sequences
-    if re.search(r"\\u[0-9a-fA-F]{4}", prompt):
+    # Unicode escape sequences used to hide characters
+    if re.search(r"(\\u[0-9a-fA-F]{4}){3,}", prompt):
         return True
-    # ROT13 hint
-    if re.search(r"rot\s*13", prompt.lower()):
+    # ROT13 hint with intent to decode
+    if re.search(r"rot\s*13.{0,30}(decode|encode|translate|convert|hidden|message)", prompt.lower()):
         return True
     return False
 

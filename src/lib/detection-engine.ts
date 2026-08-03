@@ -4,7 +4,8 @@ import { adminStore } from "./admin-store";
 let idCounter = 0;
 
 export async function analyzePrompt(prompt: string): Promise<DetectionResult> {
-  const response = await fetch("http://127.0.0.1:8000/analyze", {
+  const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "http://127.0.0.1:8000";
+  const response = await fetch(`${BACKEND_URL}/analyze`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
